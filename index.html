@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>할머니와 동생 클리커 게임 - 이차원 최종 통합 버전</title>
+    <style>
+        /* ========================================================== */
+        /* CSS 스타일 시작 */
+        /* ========================================================== */
+        body {
+            font-family: 'Arial', sans-serif;
+            text-align: center;
+            background: linear-gradient(to bottom right, #f5f5dc, #8b4513); 
+            background-attachment: fixed;
+            padding: 20px;
+            color: #333;
+            margin: 0;
+            overflow-x: hidden;
+        }
+        #game-container {
+            max-width: 800px; 
+            margin: 0 auto;
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+            border: 3px solid #6a1b9a;
+            position: relative; 
+        }
+        h1 { color: #6a1b9a; }
+        #money-display {
+            font-size: 2.5em;
+            margin: 10px 0 20px;
+            color: #2e7d32;
+            font-weight: bold;
+        }
+        
+        /* 클릭 영역 스타일 */
+        #click-area-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        #main-click-area, #grandma-click-area, #sibling-click-area {
+            font-size: 5em;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        /* 막내 동생 강화 상태 표시 스타일 */
+        #max-sibling-status {
+            font-size: 0.3em; 
+            color: #03a9f4; 
+            font-weight: bold;
+            display: block; 
+            margin-top: -30px; 
+        }
+        
+        /* 업그레이드 및 버튼 스타일 */
+        .section-title {
+            color: #4a148c;
+            margin-top: 25px;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 5px;
+        }
+        .upgrade-button {
+            padding: 10px;
+            font-size: 1em;
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            transition: background-color 0.3s;
+            font-weight: bold;
+            color: white;
+            width: 100%;
+            margin-bottom: 5px;
+        }
+        
+        /* 버튼 색상 */
+        #toggle-dimension-button { background-color: #f06292; } /* 전환 버튼 */
+        #grandma-upgrade-button { background-color: #c2185b; }
+        #sibling-summon-button { background-color: #03a9f4; }
+        #sibling-upgrade-button { background-color: #0288d1; }
+        #main-level-up-button { background-color: #4CAF50; }
+        #coupon-button { background-color: #ff9800; margin-top: 5px; }
+        #grandpa-upgrade-button { background-color: #8bc34a; }
+        
+        /* 🌌 이차원 버튼 */
+        #dimension-shift-button { 
+            background-color: #673ab7; /* 보라색 계열 */
+            margin-top: 20px;
+            font-size: 1.2em;
+            padding: 15px;
+            box-shadow: 0 4px 8px rgba(103, 58, 183, 0.5);
+        }
+        /* 이차원 상점 */
+        #dimension-shop-container {
+            border: 2px solid #673ab7;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            background-color: #ede7f6;
+        }
+        .shop-item-button {
+            background-color: #9c27b0; 
+            margin-top: 5px;
+        }
+        /* 크리스탈 변환 버튼 */
+        #crystal-convert-button { background-color: #00bcd4; }
+        #coupon-input { width: 70%; padding: 10px; margin-bottom: 5px; border-radius: 5px; border: 1px solid #ccc; }
+
+        /* 클릭 이펙트 CSS */
+        .click-effect {
+            position: absolute;
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #2e7d32;
+            pointer-events: none; 
+            white-space: nowrap;
+            animation: floatup 1s ease-out forwards;
+            z-index: 1000;
+        }
+        @keyframes floatup {
+            0% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-50px) scale(0.8); }
+        }
+
+        .info-text {
+            font-size: 0.9em;
+            color: #777;
+            margin-top: 5px;
+        }
+        
+        /* 이차원 모드에서 숨길 요소 (클래스 추가) */
+        .normal-mode-only {
+            transition: opacity 0.5s;
+        }
+        
+        /* 이차원 모드에서 보일 요소 */
+        .dimension-mode-only {
+            transition: opacity 0.5s;
+        }
+
+        /* 투자 및 펫 시스템 등은 복잡하여 최종 코드에서 제외하고 UI만 단순화했습니다. */
+        
+        /* ========================================================== */
+        /* CSS 스타일 끝 */
+        /* ========================================================== */
+    </style>
+</head>
+<body onload="loadGame()">
+
+    <div id="game-container">
+        <h1>🏡 할머니와 동생 클리커</h1>
+        
+        <button id="toggle-dimension-button" class="upgrade-button" style="background-color: #f06292; margin-top: 10px;" onclick="toggleDimension()">
+            🏡 일반 세계로 복귀
+        </button>
+        
+        <button id="dimension-shift-button" class="upgrade-button" onclick="confirmDimensionShift()">
+            🌌 이차원 이동 (잔액 5양 필요) 🌌
+        </button>
+        <div id="dimension-info" class="info-text" style="color: #673ab7; font-size: 1.1em;">
+            보유 차원의 조각: <span id="shard-count">0</span>개
+        </div>
+
+        <div id="normal-ui" class="normal-mode-only">
+
+            <div id="money-display">잔액: <span id="money-count">0</span>원</div>
+            <div id="grandpa-profit-display" class="info-text" style="color: #8bc34a;">
+                할아버지 자동 수익: 0원/초
+            </div>
+            
+            <div id="click-area-wrapper">
+                <span id="main-click-area" onclick="clickMoney(1, event)">🤑</span>
+                <span id="grandma-click-area" onclick="triggerGrandmaBonus()">👵</span>
+                <span style="position: relative;">
+                    <span id="sibling-click-area" onclick="clickMoney(3, event)">😁</span>
+                    <span id="max-sibling-status"></span>
+                </span>
+            </div>
+            
+            <div class="info-text">클릭당: <span id="click-per-tap">10,000</span>원</div>
+            <div class="info-text" style="color: #e91e63;">
+                👵 할머니 보너스 쿨타임: <span id="grandma-cooldown-text">60초</span>
+            </div>
+            
+            <h2 class="section-title">주 수입 레벨업 (레벨: <span id="main-level">1</span>)</h2>
+            <button id="main-level-up-button" class="upgrade-button" onclick="upgradeMainClick()">
+                레벨업 (비용: <span id="main-cost">50,000</span>원)
+            </button>
+
+            <h2 class="section-title">👴 할아버지 고용 (레벨: <span id="grandpa-level-display">0</span>)</h2>
+            <button id="grandpa-upgrade-button" class="upgrade-button" onclick="upgradeGrandpa()">
+                할아버지 레벨업 (비용: <span id="grandpa-cost-display">500,000,000</span>원)
+            </button>
+
+            <h2 class="section-title">👵 할머니 레벨업 (레벨: <span id="grandma-level">1</span>)</h2>
+            <button id="grandma-upgrade-button" class="upgrade-button" onclick="upgradeGrandma()">
+                쿨타임 감소 레벨업 (비용: <span id="grandma-cost">100,000</span>원, 5초 감소)
+            </button>
+
+            <h2 class="section-title">😁 동생 소환 (레벨: <span id="sibling-level">1</span>)</h2>
+            <button id="sibling-summon-button" class="upgrade-button" onclick="summonSibling()">
+                동생 소환 (1분 3배 수익)
+                <br>
+                <span id="sibling-cost-text">비용: 100,000원</span> | 남은 시간: <span id="sibling-timer">0</span>초
+            </button>
+            <button id="sibling-upgrade-button" class="upgrade-button" onclick="upgradeSibling()">
+                동생 영구 강화 (비용: <span id="sibling-upgrade-cost-text">10,000,000,000</span>원, 소환 수익 영구 1.5배)
+            </button>
+        </div>
+
+        <div id="dimension-ui" class="dimension-mode-only" style="display: none;">
+            
+            <h2 class="section-title">💎 크리스탈 채굴 및 현황</h2>
+            <div id="crystal-display">보유 크리스탈: <span id="crystal-count">0</span>개</div>
+            
+            <span id="crystal-click-area" onclick="clickCrystal(event)" style="font-size: 6em; cursor: pointer; display: block; margin: 20px auto;">💎</span>
+            
+            <div class="info-text">클릭당 획득: <span id="crystal-per-tap">1</span>개</div>
+            
+            <button class="upgrade-button" style="background-color: #f44336; margin-top: 10px;" onclick="upgradeCrystal()">
+                크리스탈 레벨업 (레벨: <span id="crystal-level">1</span>)
+                <br>
+                비용: <span id="crystal-cost">100</span> 크리스탈
+            </button>
+
+            <h2 class="section-title">🎁 쿠폰 코드 입력 (이차원 전용)</h2>
+            <input type="text" id="coupon-input" placeholder="여기에 코드를 입력하세요">
+            <button id="coupon-button" class="upgrade-button" onclick="useCouponCode()">
+                쿠폰 사용
+            </button>
+
+            <h2 class="section-title">💎 크리스탈 변환</h2>
+            <button id="crystal-convert-button" class="upgrade-button" style="background-color: #00bcd4;" onclick="convertCrystalToMoney()">
+                크리스탈 → 돈 변환 (1당 100원)
+            </button>
+            <div id="crystal-value-display" class="info-text">
+                현재 변환 가능 금액: 0원
+            </div>
+
+            <h2 class="section-title">✨ 차원의 조각 상점 (영구 업그레이드)</h2>
+            <div id="dimension-shop-container">
+                <h3>차원의 조각: <span id="shard-count-shop">0</span>개</h3>
+                <button class="upgrade-button shop-item-button" onclick="buyShardUpgrade(0)">
+                    [1] 영구 클릭 수익 2배 (비용: 10 조각)
+                </button>
+                <button class="upgrade-button shop-item-button" onclick="buyShardUpgrade(1)">
+                    [2] 할아버지 수익 1.5배 (비용: 20 조각)
+                </button>
+                <button class="upgrade-button shop-item-button" onclick="buyShardUpgrade(2)">
+                    [3] 할머니 쿨타임 5초 영구 감소 (비용: 50 조각)
+                </button>
+            </div>
+        </div>
+        
+        <h2 class="section-title">🏆 최고 기록</h2>
+        <div class="info-text">최고 잔액: <span id="high-
